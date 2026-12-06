@@ -2,9 +2,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 from sqlalchemy import select
 from datetime import datetime,timezone
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import selectinload,aliased
 
-from app.models.conversation_model import Conversation
+from app.models.conversation_model import Conversation,ConversationType
 from app.models.conversation_member_model import ConversationMember
 
 class ConversationRepository:
@@ -69,6 +69,22 @@ class ConversationRepository:
 
 
 
-
-
+    async def get_direct_conversation(self,user1_id:int,user2_id:int) -> Conversation|None:
+        aliased_user1 = aliased(ConversationMember)
+        aliased_user2 = aliased(ConversationMember)
+        query = select(Conversation).join(
+            aliased_user1,
+            Conversation.id == aliased_user1.conversation_id
+        ).join(
+            aliased_user2,
+            Conversation.id == aliased_user2.conversation_id
+        ).where(
+            aliased_user1.user_id == user1_id,
+            aliased_user2.user_id == user2_id,
+            Conversation.deleted_at.is_(None),
+            Conversation.type==ConversationType.direct
+        )
+        result = await self.db.execute(query)
+        conversation = result.scalar_one_or_none()
+        return conversation
 
