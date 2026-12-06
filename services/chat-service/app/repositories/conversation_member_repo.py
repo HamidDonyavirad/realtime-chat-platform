@@ -38,7 +38,7 @@ class ConversationMemberRepository:
         return member
 
 
-    async def get_conversation_members(self,conversation_id:UUID)->List[ConversationMember]:
+    async def get_conversation_members(self,conversation_id:UUID)->list[ConversationMember]:
         query = select(ConversationMember).where(
             ConversationMember.conversation_id == conversation_id,
             ConversationMember.left_at.is_(None))
@@ -54,7 +54,7 @@ class ConversationMemberRepository:
             ConversationMember.left_at.is_(None)
         )
         result = await self.db.execute(query)
-        return result.scalar()
+        return bool(result.scalar())
 
 
     async def leave_conversation(self,conversation_id:UUID,user_id:int)->bool:
@@ -78,3 +78,11 @@ class ConversationMemberRepository:
         member.role = member_role
         await self.db.flush()
         return member
+
+
+    async def reactivate_member(self,conversation_member:ConversationMember)->ConversationMember|None:
+
+        if conversation_member.left_at is  not None:
+            conversation_member.left_at = None
+            await self.db.flush()
+        return conversation_member
