@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Mapped,relationship, mapped_column
 from uuid import uuid4,UUID
 from datetime import datetime,timezone
-from sqlalchemy import DateTime,func,Enum as SAEnum,ForeignKey,CheckConstraint, Index,or_,and_
+from sqlalchemy import DateTime,func,Enum as SAEnum,ForeignKey,CheckConstraint, Index,text
 from enum import Enum as PyEnum
 
 
@@ -23,22 +23,14 @@ class ConversationMember(Base):
     __table_args__ = (
         Index(
                 "uq_active_conversation_member_id",
-                ConversationMember.conversation_id,
-                ConversationMember.user_id,
+                "conversation_id",
+                "user_id",
                 unique=True,
-                postgresql_where=ConversationMember.left_at.is_(None)
+                postgresql_where=text("left_at IS NULL")
             ),
         CheckConstraint(
-            or_(
-                and_(
-                    column("left_at").is_(None),
-                    column("leave_reason").is_(None),
-                    ),
-                and_(
-                    column("left_at").is_not(None),
-                    column("leave_reason").is_not(None),
-                    )
-                ),
+            "(left_at IS NULL AND leave_reason IS NULL) OR "
+            "(left_at IS NOT NULL AND leave_reason IS NOT NULL)",
             name="ck_conversation_member_left_at_and_leave_reason",
                 ),
                     ),
@@ -54,10 +46,10 @@ class ConversationMember(Base):
         ForeignKey('conversation.id'), nullable=False,
     )
 
-    user_id : Mapped[int]= mapped_column(nullable=False)
+    user_id : Mapped[UUID]= mapped_column(nullable=False)
 
     role : Mapped[ConversationMemberRole]= mapped_column(
-        SAEnum(ConversationMemberRole),
+        SAEnum(ConversationMemberRole,name="conversation_member_role"),
         nullable=False,
 
     )
@@ -65,6 +57,7 @@ class ConversationMember(Base):
     joined_at : Mapped[datetime]= mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
+        nullable=False,
     )
 
     left_at : Mapped[datetime|None]= mapped_column(
@@ -73,7 +66,7 @@ class ConversationMember(Base):
     )
 
     leave_reason : Mapped[ConversationMemberLeaveReason|None]= mapped_column(
-        SAEnum(ConversationMemberLeaveReason),
+        SAEnum(ConversationMemberLeaveReason,name="conversation_member_leave_reason"),
         nullable=True,
     )
 

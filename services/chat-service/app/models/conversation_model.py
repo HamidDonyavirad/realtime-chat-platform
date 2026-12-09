@@ -1,9 +1,9 @@
-from sqlalchemy.orm import Mapped,mapped_column
+from sqlalchemy.orm import Mapped,mapped_column,relationship
 from uuid import uuid4,UUID
 from enum import Enum as PyEnum
 from datetime import datetime,timezone
-from sqlalchemy import CheckConstraint,String,DateTime, or_,and_,column ,Enum as SAEnum, func
-from typing import List
+from sqlalchemy import CheckConstraint,String,DateTime,column ,Enum as SAEnum, func
+
 
 from app.db.base import Base
 
@@ -13,20 +13,11 @@ class ConversationType(str, PyEnum):
     channel ='channel'
 
 
-class ConversationModel(Base):
+class Conversation(Base):
     __tablename__ = 'conversation'
     __table_args__ = (CheckConstraint(
-        or_(
-            and_(
-                column("type") == "direct",
-                column("title").is_(None) ,
-                column("description").is_(None),
-            ),
-            and_(
-                column("type").in_(['group', 'channel']),
-                column("title").is_not(None),
-            )
-        ),
+        "(type = 'direct' AND title IS NULL AND description IS NULL) OR "
+        "(type IN ('group','channel') AND title IS NOT NULL)",
         name = "ck_conversation_type_fields",
         ),
     )
@@ -38,7 +29,7 @@ class ConversationModel(Base):
     )
 
     type :Mapped [ConversationType] = mapped_column(
-        SAEnum(ConversationType),
+        SAEnum(ConversationType,name='conversation_type'),
         nullable=False,
 
     )
@@ -75,10 +66,10 @@ class ConversationModel(Base):
 
 
 
-    conversation_members :Mapped [List["conversation_member"]] = mapped_column(
-        back_populates="conversation_id", cascade="all, delete-orphan",
+    conversation_members :Mapped [list["ConversationMember"]] = relationship(
+        back_populates="conversation", cascade="all, delete-orphan",
     )
 
-    messages :Mapped [List["message"]] = mapped_column(
-        back_populates="conversation_id",cascade="all, delete-orphan",
+    messages :Mapped [list["Message"]] = relationship(
+        back_populates="conversation",cascade="all, delete-orphan",
     )

@@ -20,7 +20,8 @@ class Message(Base):
             "conversation_id",
             "created_at",
             "id"
-        )
+        ),
+        CheckConstraint("length(content) > 0", name="ck_message_content_not_empty"),
         )
     
     id :Mapped[UUID] = mapped_column(
@@ -32,7 +33,7 @@ class Message(Base):
         ForeignKey('conversation.id'), nullable=False,
     )
 
-    user_id :Mapped[int] = mapped_column(
+    user_id :Mapped[UUID] = mapped_column(
         nullable=False,
     )
 
