@@ -27,7 +27,7 @@ class ConversationRepository:
         return conversation
 
 
-    async def get_conversations_by_user_id(self,user_id: int,limit:int,offset:int) -> list[Conversation]:
+    async def get_conversations_by_user_id(self,user_id: UUID,limit:int,offset:int) -> list[Conversation]:
         query = select(Conversation).join(ConversationMember).where(
             ConversationMember.user_id==user_id,
             ConversationMember.left_at.is_(None),
@@ -69,7 +69,7 @@ class ConversationRepository:
 
 
 
-    async def get_direct_conversation(self,user1_id:int,user2_id:int) -> Conversation|None:
+    async def get_direct_conversation(self,user1_id:UUID,user2_id:UUID) -> Conversation|None:
         aliased_user1 = aliased(ConversationMember)
         aliased_user2 = aliased(ConversationMember)
         query = select(Conversation).join(

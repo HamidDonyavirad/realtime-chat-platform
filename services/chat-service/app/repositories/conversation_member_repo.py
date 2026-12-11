@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import select,exists
 from datetime import datetime,timezone
 
-from app.models.conversation_member import ConversationMember,ConversationMemberRole
+from app.models.conversation_member_model import ConversationMember,ConversationMemberRole
 
 
 class ConversationMemberRepository:
@@ -17,7 +17,7 @@ class ConversationMemberRepository:
         return member
 
 
-    async def get_member(self,conversation_id:UUID,user_id:int)->ConversationMember|None:
+    async def get_member(self,conversation_id:UUID,user_id:UUID)->ConversationMember|None:
         query = select(ConversationMember).where(
             ConversationMember.conversation_id == conversation_id,
             ConversationMember.user_id == user_id)
@@ -27,7 +27,7 @@ class ConversationMemberRepository:
         return member
 
 
-    async def get_active_member(self,conversation_id:UUID,user_id:int)->ConversationMember|None:
+    async def get_active_member(self,conversation_id:UUID,user_id:UUID)->ConversationMember|None:
         query = select(ConversationMember).where(
             ConversationMember.conversation_id == conversation_id,
             ConversationMember.user_id == user_id,
@@ -47,7 +47,7 @@ class ConversationMemberRepository:
         return members
 
 
-    async def is_member_in_conversation(self,conversation_id:UUID,user_id:int)->bool:
+    async def is_member_in_conversation(self,conversation_id:UUID,user_id:UUID)->bool:
         query = select(exists()).where(
             ConversationMember.conversation_id == conversation_id,
             ConversationMember.user_id == user_id,
@@ -57,7 +57,7 @@ class ConversationMemberRepository:
         return bool(result.scalar())
 
 
-    async def leave_conversation(self,conversation_id:UUID,user_id:int)->bool:
+    async def leave_conversation(self,conversation_id:UUID,user_id:UUID)->bool:
         member = await self.get_active_member(conversation_id,user_id)
         if member is None:
             return False
@@ -68,7 +68,7 @@ class ConversationMemberRepository:
 
     async def update_member_role(
             self,conversation_id:UUID,
-            user_id:int,
+            user_id:UUID,
             member_role:ConversationMemberRole
     )->ConversationMember|None:
 
