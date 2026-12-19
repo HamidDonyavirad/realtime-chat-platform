@@ -48,7 +48,7 @@ class ConversationService:
                     title=None,
                     description=None,
                 )
-                created_conversation = await self.conversation_repo.create_conversation(new_conversation,)
+                created_conversation = await self.conversation_repo.create_conversation(new_conversation)
 
                 new_conversation_member1 = ConversationMember(
                     conversation_id=created_conversation.id,
@@ -76,3 +76,54 @@ class ConversationService:
             raise
 
 
+    async def create_group_conversation(
+            self,
+            user_id:UUID,
+            title:str,
+            description:str|None=None,
+            member_ids:list[UUID]|None=None,
+    ) -> Conversation:
+
+        title = title.strip()
+        if title == "":
+            raise ValueError("Title cannot be empty")
+
+        if member_ids is None:
+            member_ids = []
+
+        if user_id in member_ids:
+            raise ValueError("User id is already taken")
+
+        if len(member_ids) != len(set(member_ids)):
+            raise ValueError("Member id is already taken")
+
+        try:
+            new_conversation = Conversation(
+                type=ConversationType.group,
+                title=title,
+                description=description,
+            )
+            created_conversation = await self.conversation_repo.create_conversation(new_conversation)
+
+            new_conversation_owner = ConversationMember(
+                conversation_id=created_conversation.id,
+                user_id=user_id,
+                role=ConversationMemberRole.owner,
+            )
+            await self.member_repo.add_member_to_conversation(new_conversation_owner)
+
+            for member_id in member_ids:
+                new_conversation_member = ConversationMember(
+                    conversation_id=created_conversation.id,
+                    user_id=member_id,
+                    role=ConversationMemberRole.member,
+                )
+                await self.member_repo.add_member_to_conversation(new_conversation_member)
+
+            await self.db.commit()
+
+            return new_conversation
+
+        except Exception:
+            await self.db.rollback()
+            raise
