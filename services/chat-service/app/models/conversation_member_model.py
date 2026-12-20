@@ -8,7 +8,6 @@ from enum import Enum as PyEnum
 from app.db.base import Base
 
 class ConversationMemberRole(str, PyEnum):
-    admin = 'admin'
     member = 'member'
     owner = 'owner'
 
