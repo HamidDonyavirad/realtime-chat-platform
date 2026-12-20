@@ -127,3 +127,36 @@ class ConversationService:
         except Exception:
             await self.db.rollback()
             raise
+
+
+    async def create_channel_conversation(
+            self,
+            user_id:UUID,
+            title:str,
+            description:str|None=None,
+    ) -> Conversation:
+
+        title = title.strip()
+        if title == "":
+            raise ValueError("Title cannot be empty")
+        try:
+            new_conversation = Conversation(
+                type=ConversationType.channel,
+                title=title,
+                description=description,
+            )
+            created_conversation= await self.conversation_repo.create_conversation(new_conversation)
+
+            new_conversation_owner = ConversationMember(
+                conversation_id=created_conversation.id,
+                user_id=user_id,
+                role=ConversationMemberRole.owner,
+            )
+            await self.member_repo.add_member_to_conversation(new_conversation_owner)
+
+            await self.db.commit()
+            return created_conversation
+
+        except Exception:
+            await self.db.rollback()
+            raise
