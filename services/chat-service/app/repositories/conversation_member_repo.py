@@ -84,5 +84,6 @@ class ConversationMemberRepository:
 
         if conversation_member.left_at is  not None:
             conversation_member.left_at = None
+            conversation_member.leave_reason = None
             await self.db.flush()
         return conversation_member
